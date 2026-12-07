@@ -6,7 +6,8 @@ composition from MOEX ISS, computes index-proportional targets for your
 portfolio, and produces commission-aware buy orders that minimize tracking
 error (L1 weight error). DCA mode never sells.
 
-ASP.NET Core rewrite of the original Python/FastAPI app (see `main` branch).
+ASP.NET Core rewrite of the original Python/FastAPI app (removed from the
+repo at the migration — it is still visible in the initial git commits).
 Every user has their own portfolio, commission rate and index — the
 allocator and run/undo pipeline are the same as the original, ported 1:1.
 
@@ -122,10 +123,11 @@ run_report(run_id, ticker, …per-ticker composition + cost basis…)
   `shares · avg_price − buy_value − commission`, which restores the
   pre-run value bit-for-bit. Editing a BUY row's price later keeps this
   consistent (undo reads the corrected values).
-- PostgreSQL: the data layer is EF Core with a plain connection string
-  (`ConnectionStrings__Default` + the Npgsql provider). SQLite is the
-  default and all that ships in Docker today; switching is a provider swap
-  if you ever outgrow it.
+- PostgreSQL: the data layer is EF Core, but the provider is hardwired to
+  SQLite in `Program.cs` (`UseSqlite` + the default `data/app.db`
+  connection string). Switching to PostgreSQL is a small code change
+  (Npgsql provider registration + `ConnectionStrings__Default`), not just
+  an environment variable.
 
 ## CLI
 
@@ -151,11 +153,19 @@ docker compose up --build
 Then open <http://127.0.0.1:8080> (change the port mapping in
 `docker-compose.yml` if you want a different one).
 
-- `Dockerfile` — .NET image with the app, running as a non-root user (uid
-  1000) so bind-mounted files are not root-owned on the host. On a Linux
-  host, `chown data/` to uid 1000 first (on Docker Desktop for macOS it
-  just works). Uvicorn→Kestrel binds to `0.0.0.0` *inside* the container,
-  but the app port is not published.
+- `Dockerfile` — .NET image with the app. Kestrel binds to `0.0.0.0`
+  *inside* the container, but the app port is not published (nginx is the
+  only entry point). The container runs as root, so the bind-mounted
+  `data/` is root-owned on a Linux host.
+- **Russian CA prerequisite** — MOEX ISS (`iss.moex.com`) presents a
+  Russian trust chain that is not in the container's default CA bundle;
+  without it every market-data request from the container fails TLS
+  verification. The Dockerfile copies `Russian_Trusted_Root_CA.crt`,
+  `Russian_Trusted_Sub_CA.crt` and `Russian_Trusted_Sub_CA_2024.crt`
+  (from the `cacerts` stage) into `/usr/local/share/ca-certificates/` and
+  runs `update-ca-certificates`. These three CA certificates must be
+  installed globally on the Docker host machine — without them
+  `docker compose up --build` fails.
 - `nginx.conf` — reverse proxy, the only external entry point, with a
   120s proxy timeout.
 - `data/` is bind-mounted from the host, so the database (and everything
