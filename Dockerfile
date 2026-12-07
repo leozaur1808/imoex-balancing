@@ -12,17 +12,15 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-# --- Российские корневые сертификаты (с хоста) ---
-COPY --from=cacerts Russian_Trusted_Root_CA.crt /usr/local/share/ca-certificates/Russian_Trusted_Root_CA.crt
-COPY --from=cacerts Russian_Trusted_Sub_CA.crt /usr/local/share/ca-certificates/Russian_Trusted_Sub_CA.crt
-COPY --from=cacerts Russian_Trusted_Sub_CA_2024.crt /usr/local/share/ca-certificates/Russian_Trusted_Sub_CA_2024.crt
+# Download the Russian Trusted Root CA and Sub CAs directly from the official source
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates wget \
+    && wget -q https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt \
+       -O /usr/local/share/ca-certificates/russian_trusted_root_ca.crt \
+    && wget -q https://gu-st.ru/content/lending/russian_trusted_sub_ca_pem.crt \
+       -O /usr/local/share/ca-certificates/russian_trusted_sub_ca.crt \
+    && update-ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update && \
-    apt-get install -y ca-certificates && \
-    update-ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
-
-# Binds to all interfaces inside the container; nginx is the only
-# external entry point (see nginx.conf).
 EXPOSE 8000
 ENTRYPOINT ["dotnet", "IndexInvestment.Web.dll"]
