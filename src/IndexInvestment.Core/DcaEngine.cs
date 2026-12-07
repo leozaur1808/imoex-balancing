@@ -39,6 +39,7 @@ public sealed class DcaEngine
         double newCash,
         bool dryRun,
         double maxAgeSeconds,     // 0 → force a fresh fetch
+        bool spendLeftover,       // phase 2 on/off (per-user setting)
         CancellationToken ct = default)
     {
         if (newCash <= 0)
@@ -48,7 +49,7 @@ public sealed class DcaEngine
             throw new ConflictException("Another run is already in progress");
         try
         {
-            return await RunLockedAsync(userId, indexId, commission, newCash, dryRun, maxAgeSeconds, ct);
+            return await RunLockedAsync(userId, indexId, commission, newCash, dryRun, maxAgeSeconds, spendLeftover, ct);
         }
         finally
         {
@@ -58,7 +59,7 @@ public sealed class DcaEngine
 
     private async Task<RunResult> RunLockedAsync(
         string userId, string indexId, double commission, double newCash,
-        bool dryRun, double maxAgeSeconds, CancellationToken ct)
+        bool dryRun, double maxAgeSeconds, bool spendLeftover, CancellationToken ct)
     {
         // --- 1. Market snapshot (composition + prices + lot sizes) ---
         var snapshot = await _market.GetSnapshotAsync(indexId, maxAgeSeconds, ct);
@@ -121,8 +122,13 @@ public sealed class DcaEngine
             var prices = rows.Select(r => r.Price).ToArray();
             var lots = rows.Select(r => r.LotSize).ToArray();
 
-            // --- 5. Allocate ---
-            var alloc = Allocator.Allocate(prices, lots, scaledTargets, investable, commission);
+            // --- 5. Allocate (phase-2 gate sees the final-portfolio
+            //     weights: current holdings + bought vs index weights) ---
+            var indexWeights = new double[n];
+            for (var i = 0; i < n; i++) indexWeights[i] = rows[i].Weight / weightSum;
+            var alloc = Allocator.Allocate(
+                prices, lots, scaledTargets, investable, commission,
+                spendLeftover, currentValue, indexWeights);
             for (var i = 0; i < n; i++) buyShares[i] = alloc.BuyShares[i];
 
             var nBuys = buyShares.Count(s => s > 0);

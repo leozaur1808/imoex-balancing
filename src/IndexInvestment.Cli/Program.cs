@@ -57,6 +57,7 @@ var options = DbOptions.Sqlite(connStr);
 string userId;
 var indexId = "IMOEX";
 double commission = 0.00045;
+var spendLeftover = true;
 {
     await using var db = new AppDbContext(options);
     var user = await db.Users.FirstOrDefaultAsync(u =>
@@ -72,6 +73,7 @@ double commission = 0.00045;
     {
         indexId = s.IndexId;
         commission = (double)(s.CommissionPercent / 100m);
+        spendLeftover = s.SpendLeftover;
     }
 }
 
@@ -104,7 +106,7 @@ switch (command)
         RunResult res;
         try
         {
-            res = await engine.RunAsync(userId, indexId, commission, amount, dryRun, 0.0);
+            res = await engine.RunAsync(userId, indexId, commission, amount, dryRun, 0.0, spendLeftover);
         }
         catch (Exception e)
         {

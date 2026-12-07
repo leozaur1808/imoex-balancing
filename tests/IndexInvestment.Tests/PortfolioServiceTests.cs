@@ -278,6 +278,19 @@ public sealed class PortfolioServiceTests : IAsyncLifetime
             () => _env.Portfolio.SaveSettingsAsync("u1", -1m, "IMOEX"));
     }
 
+    [Fact]
+    public async Task SpendLeftoverSettingPersists()
+    {
+        // default (unset) is spend-leftover on
+        await _env.Portfolio.SaveSettingsAsync("u1", 0.045m, "IMOEX");
+        Assert.True((await _env.Portfolio.GetSettingsAsync("u1"))!.SpendLeftover);
+
+        await _env.Portfolio.SaveSettingsAsync("u1", 0.045m, "IMOEX", spendLeftover: false);
+        Assert.False((await _env.Portfolio.GetSettingsAsync("u1"))!.SpendLeftover);
+        // other users are unaffected
+        Assert.Null(await _env.Portfolio.GetSettingsAsync("u2"));
+    }
+
     // ============================================================
     // CSV exports
     // ============================================================

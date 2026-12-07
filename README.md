@@ -72,8 +72,9 @@ behind authentication:
 
 ### Using the dashboard
 
-- **⚙ Settings** — your own **commission %** and **MOEX index** (free text,
-  suggestions: IMOEX, MOEXBMI, MOEXC, MOEXRUS, MOEXDYN, MOEXGAP, MOEXAIR).
+- **⚙ Settings** — your own **commission %**, **MOEX index** (free text,
+  suggestions: IMOEX, MOEXBMI, MOEXC, MOEXRUS, MOEXDYN, MOEXGAP, MOEXAIR),
+  and a **spend-leftover checkbox** (see *How the allocator works*).
   Any stock-based MOEX index id works. Applies to your runs only.
 - **Summary cards** — portfolio value, cost basis, P/L, held/index ticker
   counts. Prices are the last legal close (if the market is still trading,
@@ -107,7 +108,7 @@ All portfolio state lives in **SQLite** (`data/app.db`, gitignored):
 
 ```
 AspNetUsers / AspNetRoles        Identity (accounts, hashed passwords)
-UserSettings(user_id PK, commission_percent, index_id)
+UserSettings(user_id PK, commission_percent, index_id, spend_leftover)
 positions(user_id, ticker PK, shares, avg_price)
 runs(id PK, user_id, date, amount, trade_date, index_id,
       status: applied | undone | imported)
@@ -196,7 +197,13 @@ holdings and index-proportional targets, the allocator:
 1. starts from the floor number of lots per ticker,
 2. greedily adds one lot at a time to whichever ticker reduces the L1 weight
    error the most,
-3. optionally spends the remaining cash even at a slight error cost.
+3. optionally spends the remaining cash — but each leftover lot may increase
+   the post-trade half-sum L1 weight error (the same metric the dashboard
+   reports) by at most **0.25 pp**
+   (`Allocator.MaxPhase2L1IncreasePp`), i.e. a leftover lot may be only
+   about 0.25% of the post-buy portfolio value. The step is on by default
+   and can be switched off entirely per user (⚙ Settings, *spend leftover
+   cash*); with it off the remainder stays in the reported leftover.
 
 If fewer than `CarryThreshold` tickers fit in the budget, the whole
 contribution is carried over to the next period instead of buying.

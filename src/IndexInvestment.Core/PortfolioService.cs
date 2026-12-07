@@ -99,7 +99,9 @@ public sealed class PortfolioService
         return await db.UserSettings.FindAsync(new object[] { userId }, ct);
     }
 
-    public async Task SaveSettingsAsync(string userId, decimal commissionPercent, string indexId, CancellationToken ct = default)
+    public async Task SaveSettingsAsync(
+        string userId, decimal commissionPercent, string indexId,
+        bool spendLeftover = true, CancellationToken ct = default)
     {
         ValidateIndexId(indexId);
         if (commissionPercent < 0 || commissionPercent >= 100)
@@ -113,12 +115,14 @@ public sealed class PortfolioService
                 UserId = userId,
                 CommissionPercent = commissionPercent,
                 IndexId = indexId,
+                SpendLeftover = spendLeftover,
             });
         }
         else
         {
             s.CommissionPercent = commissionPercent;
             s.IndexId = indexId;
+            s.SpendLeftover = spendLeftover;
         }
         await db.SaveChangesAsync(ct);
     }

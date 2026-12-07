@@ -103,6 +103,7 @@ public class AuthController : ControllerBase
             is_admin = await _users.IsInRoleAsync(user, Roles.Admin),
             commission_percent = s?.CommissionPercent ?? 0.045m,
             index_id = s?.IndexId ?? "IMOEX",
+            spend_leftover = s?.SpendLeftover ?? true,
         });
     }
 

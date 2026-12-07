@@ -50,6 +50,11 @@
               <option value="MOEXAIR"></option>
             </datalist>
           </label>
+          <label class="field field-check"
+                 title="The leftover-cash phase may spend cash the greedy phase could not use; each such lot may worsen the post-trade L1 weight error by at most 0.25 pp. Uncheck to keep the leftover unspent.">
+            <input type="checkbox" id="set-spend-leftover">
+            <span>Spend leftover cash even if it worsens the index fit</span>
+          </label>
           <button type="button" id="settings-save" class="btn">Save</button>
           <span class="ok-msg" id="settings-msg" hidden>Saved</span>
         </div>

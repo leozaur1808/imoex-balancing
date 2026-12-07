@@ -179,6 +179,14 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
   flex-wrap: wrap;
 }
 
+.field-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.field-check input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+
 details.settings summary {
   cursor: pointer;
   color: var(--muted);

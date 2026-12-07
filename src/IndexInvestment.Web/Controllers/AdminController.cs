@@ -40,6 +40,7 @@ public class AdminController : ControllerBase
                 locked = u.LockoutEnabled && u.LockoutEnd is { } le && le > DateTimeOffset.UtcNow,
                 commission_percent = s?.CommissionPercent ?? 0.045m,
                 index_id = s?.IndexId ?? "IMOEX",
+                spend_leftover = s?.SpendLeftover ?? true,
             });
         }
         return Ok(new { rows });

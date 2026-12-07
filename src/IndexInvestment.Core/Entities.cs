@@ -2,13 +2,17 @@ namespace IndexInvestment.Core.Entities;
 
 /// <summary>
 /// Per-user settings: the commission rate (percent, e.g. 0.045 means
-/// 0.045%) and the MOEX index the user DCAs into. One row per user.
+/// 0.045%), the MOEX index the user DCAs into, and whether the
+/// allocator may spend leftover cash in phase 2 (each leftover lot is
+/// gated by <see cref="Allocator.MaxPhase2L1IncreasePp"/>). One row per
+/// user.
 /// </summary>
 public class UserSettings
 {
     public string UserId { get; set; } = default!;
     public decimal CommissionPercent { get; set; } = 0.045m;
     public string IndexId { get; set; } = "IMOEX";
+    public bool SpendLeftover { get; set; } = true;
 }
 
 /// <summary>Current holding of one user in one ticker.</summary>

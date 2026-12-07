@@ -30,10 +30,10 @@ public class ApiController : ControllerBase
     private async Task<IdentityUser> CurrentUser() =>
         await _users.GetUserAsync(User) ?? throw new ConflictException("Not authenticated");
 
-    private async Task<(decimal Commission, string Index)> Settings(IdentityUser user)
+    private async Task<(decimal Commission, string Index, bool SpendLeftover)> Settings(IdentityUser user)
     {
         var s = await _portfolio.GetSettingsAsync(user.Id);
-        return (s?.CommissionPercent ?? 0.045m, s?.IndexId ?? "IMOEX");
+        return (s?.CommissionPercent ?? 0.045m, s?.IndexId ?? "IMOEX", s?.SpendLeftover ?? true);
     }
 
     // ============================================================
@@ -44,7 +44,7 @@ public class ApiController : ControllerBase
     public async Task<IActionResult> Portfolio()
     {
         var user = await CurrentUser();
-        var (_, index) = await Settings(user);
+        var (_, index, _) = await Settings(user);
         var view = await _engine.GetPortfolioAsync(
             user.Id, index, MarketDataService.SnapshotTtl, HttpContext.RequestAborted);
         return Ok(view);
@@ -74,7 +74,7 @@ public class ApiController : ControllerBase
     public async Task<IActionResult> Run([FromBody] RunRequest req)
     {
         var user = await CurrentUser();
-        var (comm, index) = await Settings(user);
+        var (comm, index, spendLeftover) = await Settings(user);
         if (req.Amount <= 0)
             throw new ValidationError("Amount must be positive");
 
@@ -82,7 +82,7 @@ public class ApiController : ControllerBase
         // always computes on a fresh fetch.
         var maxAge = req.DryRun ? MarketDataService.SnapshotTtl : 0.0;
         var res = await _engine.RunAsync(
-            user.Id, index, (double)(comm / 100m), req.Amount, req.DryRun, maxAge,
+            user.Id, index, (double)(comm / 100m), req.Amount, req.DryRun, maxAge, spendLeftover,
             HttpContext.RequestAborted);
         return Ok(res);
     }
@@ -97,7 +97,7 @@ public class ApiController : ControllerBase
         // Drop the market-data cache for the user's index; the next
         // dashboard load refetches.
         var user = await CurrentUser();
-        var (_, index) = await Settings(user);
+        var (_, index, _) = await Settings(user);
         _market.Invalidate(index);
         return Ok(new { ok = true });
     }
@@ -110,22 +110,23 @@ public class ApiController : ControllerBase
     public async Task<IActionResult> GetSettings()
     {
         var user = await CurrentUser();
-        var (comm, index) = await Settings(user);
-        return Ok(new { commission_percent = comm, index_id = index });
+        var (comm, index, spend) = await Settings(user);
+        return Ok(new { commission_percent = comm, index_id = index, spend_leftover = spend });
     }
 
     [HttpPatch("/api/settings")]
     public async Task<IActionResult> SaveSettings([FromBody] SettingsRequest req)
     {
         var user = await CurrentUser();
-        if (req.IndexId is null && req.CommissionPercent is null)
+        if (req.IndexId is null && req.CommissionPercent is null && req.SpendLeftover is null)
             throw new ValidationError("Nothing to save");
-        var (comm, index) = await Settings(user);
+        var (comm, index, spend) = await Settings(user);
         PortfolioService.ValidateIndexId(req.IndexId ?? index);
         await _portfolio.SaveSettingsAsync(
             user.Id,
             req.CommissionPercent ?? comm,
-            (req.IndexId ?? index).Trim().ToUpperInvariant());
+            (req.IndexId ?? index).Trim().ToUpperInvariant(),
+            req.SpendLeftover ?? spend);
         _market.Invalidate(index);
         return Ok(new { ok = true });
     }
@@ -234,6 +235,7 @@ public class ApiController : ControllerBase
     {
         public decimal? CommissionPercent { get; init; }
         public string? IndexId { get; init; }
+        public bool? SpendLeftover { get; init; }
     }
 
     public sealed class PositionRequest

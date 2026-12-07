@@ -62,6 +62,7 @@ function renderSettings() {
   $('settings-panel').hidden = false;
   $('set-commission').value = me.commission_percent;
   $('set-index').value = me.index_id;
+  $('set-spend-leftover').checked = me.spend_leftover !== false;
   if (me.is_admin) $('admin-link').hidden = false;
 }
 
@@ -81,10 +82,13 @@ async function saveSettings() {
     alert('Index id: 1-32 letters/digits (e.g. IMOEX, MOEXBMI).');
     return;
   }
+  const spendLeftover = $('set-spend-leftover').checked;
   try {
-    await patch('/api/settings', { commission_percent: commission, index_id: indexId });
+    await patch('/api/settings',
+      { commission_percent: commission, index_id: indexId, spend_leftover: spendLeftover });
     me.commission_percent = commission;
     me.index_id = indexId;
+    me.spend_leftover = spendLeftover;
     flashSettingsSaved();
     $('settings-details').removeAttribute('open');
     await loadPortfolio();

@@ -7,9 +7,9 @@ namespace IndexInvestment.Tests;
 public class AllocatorTests
 {
     private static (long[] Shares, double Leftover) Allocate(double[] prices, long[] lots,
-        double[] targets, double cash, double commission)
+        double[] targets, double cash, double commission, bool spendLeftover = true)
     {
-        var res = Allocator.Allocate(prices, lots, targets, cash, commission);
+        var res = Allocator.Allocate(prices, lots, targets, cash, commission, spendLeftover);
         return (res.BuyShares, res.LeftoverCash);
     }
 
@@ -38,17 +38,38 @@ public class AllocatorTests
     }
 
     [Fact]
-    public void Phase2SpendsLeftoverEvenAtErrorCost()
+    public void Phase2StopsWhenDeviationExceedsTolerance()
     {
+        // floor [55, 22] (990 RUB), 10 RUB left. the only affordable lot (AAA,
+        // 10 RUB ≈ 1% of the total) would move the half-sum L1 error by
+        // ~0.44 pp > the 0.25 pp tolerance, so phase 2 stops
         var (shares, leftover) = Allocate(new[] { 10.0, 20.0 }, new[] { 1L, 1L },
             new[] { 550.0, 450.0 }, 1000.0, 0.0);
-        // phase 1 stops: no affordable lot reduces error. phase 2 spends the
-        // remaining 10 RUB on the only affordable lot despite the +L1 cost
-        Assert.Equal(new long[] { 56, 22 }, shares);
-        var res = Allocator.Allocate(new[] { 10.0, 20.0 }, new[] { 1L, 1L },
-            new[] { 550.0, 450.0 }, 1000.0, 0.0);
-        Assert.Equal(1000.0, res.BuyValue.Sum(), 9);
+        Assert.Equal(new long[] { 55, 22 }, shares);
+        Assert.Equal(10.0, leftover, 9);
+    }
+
+    [Fact]
+    public void Phase2SpendsWhenDeviationWithinTolerance()
+    {
+        // floor [495, 49] (1970 RUB), 10 RUB left. each 2 RUB AAA lot moves
+        // the half-sum L1 error by only ~0.05 pp ≤ 0.25 pp, so phase 2
+        // spends the whole remainder: five lots
+        var (shares, leftover) = Allocate(new[] { 2.0, 20.0 }, new[] { 1L, 1L },
+            new[] { 990.0, 990.0 }, 1980.0, 0.0);
+        Assert.Equal(new long[] { 500, 49 }, shares);
         Assert.Equal(0.0, leftover, 9);
+    }
+
+    [Fact]
+    public void NoPhase2WhenSpendLeftoverDisabled()
+    {
+        // same market as above, phase 2 off: the entire 10 RUB remainder is
+        // kept unspent
+        var (shares, leftover) = Allocate(new[] { 2.0, 20.0 }, new[] { 1L, 1L },
+            new[] { 990.0, 990.0 }, 1980.0, 0.0, spendLeftover: false);
+        Assert.Equal(new long[] { 495, 49 }, shares);
+        Assert.Equal(10.0, leftover, 9);
     }
 
     [Fact]

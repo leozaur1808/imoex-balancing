@@ -164,6 +164,33 @@ public sealed class PipelineTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SpendLeftoverToggleGatesPhase2()
+    {
+        // 50/50 index, lot prices 2 / 20 RUB, 1980 RUB cash: floor leaves
+        // exactly 10 RUB (five 2 RUB lots) that only phase 2 can spend
+        _env.Fake.Composition = new("2026-11-02", new[]
+        {
+            new IndexConstituent("AAA", "Aa", 50.0),
+            new IndexConstituent("BBB", "Bb", 50.0),
+        });
+        _env.Fake.Board = new Dictionary<string, BoardSecurity>
+        {
+            ["AAA"] = new("AAA", 1, 2.0, "2026-11-02"),
+            ["BBB"] = new("BBB", 1, 20.0, "2026-11-02"),
+        };
+
+        var on = await _env.Engine.RunAsync("u1", "IMOEX", 0.0, 1980.0, true, 0.0, true);
+        Assert.Equal(500, on.Buys.Single(b => b.Ticker == "AAA").Shares);
+        Assert.Equal(49, on.Buys.Single(b => b.Ticker == "BBB").Shares);
+        Assert.Equal(0.0, on.Leftover, 9);
+
+        var off = await _env.Engine.RunAsync("u1", "IMOEX", 0.0, 1980.0, true, 0.0, false);
+        Assert.Equal(495, off.Buys.Single(b => b.Ticker == "AAA").Shares);
+        Assert.Equal(49, off.Buys.Single(b => b.Ticker == "BBB").Shares);
+        Assert.Equal(10.0, off.Leftover, 9);
+    }
+
+    [Fact]
     public async Task PortfolioViewMatchesHoldings()
     {
         await _env.Portfolio.SetPositionAsync("u1", "AAA", 10, 9.0);

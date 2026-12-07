@@ -56,8 +56,9 @@ public sealed class TestEnv : IAsyncDisposable
     }
 
     /// <summary>Convenience: an applied run with the default commission.</summary>
-    public Task<RunResult> Run(double cash, string user = "u1", bool dry = false) =>
-        Engine.RunAsync(user, "IMOEX", Commission, cash, dry, 0.0);
+    public Task<RunResult> Run(double cash, string user = "u1", bool dry = false,
+        bool spendLeftover = true) =>
+        Engine.RunAsync(user, "IMOEX", Commission, cash, dry, 0.0, spendLeftover);
 
     public async ValueTask DisposeAsync()
     {
