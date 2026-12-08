@@ -169,24 +169,26 @@ webapp + CLI writers are serialized by the database.
 docker compose up --build
 ```
 
-Then open <http://127.0.0.1:8080> (change the port mapping in
-`docker-compose.yml` if you want a different one).
+Then open <http://127.0.0.1:8080>. The container runs the app directly —
+no TLS or reverse proxy inside. Set `APP_PORT` (e.g. in a `.env` file next
+to `docker-compose.yml`) to publish a different port:
 
-- `Dockerfile` — .NET image with the app. Kestrel binds to `0.0.0.0`
-  *inside* the container, but the app port is not published (nginx is the
-  only entry point). The container runs as root, so the bind-mounted
-  `data/` is root-owned on a Linux host.
+```bash
+APP_PORT=9090 docker compose up --build
+```
+
+- `Dockerfile` — .NET image with the app. Kestrel binds to `0.0.0.0:8080`
+  inside the container and that port is published. The container runs as
+  root, so the bind-mounted `data/` is root-owned on a Linux host.
 - **Russian CA prerequisite** — MOEX ISS (`iss.moex.com`) presents a
   Russian trust chain that is not in the container's default CA bundle;
   without it every market-data request from the container fails TLS
-  verification. The Dockerfile copies `Russian_Trusted_Root_CA.crt`,
-  `Russian_Trusted_Sub_CA.crt` and `Russian_Trusted_Sub_CA_2024.crt`
-  (from the `cacerts` stage) into `/usr/local/share/ca-certificates/` and
-  runs `update-ca-certificates`. These three CA certificates must be
-  installed globally on the Docker host machine — without them
-  `docker compose up --build` fails.
-- `nginx.conf` — reverse proxy, the only external entry point, with a
-  120s proxy timeout.
+  verification. The Dockerfile downloads the Russian Trusted Root and Sub
+  CAs from the official source into `/usr/local/share/ca-certificates/` and
+  runs `update-ca-certificates`.
+- TLS termination is left to whatever you put in front of the app (an
+  external reverse proxy, tunnel, etc.). A cold-cache MOEX fetch can take
+  up to ~60 s, so give your proxy a generous timeout (e.g. 120 s).
 - `data/` is bind-mounted from the host, so the database (and everything
   in it) survives image rebuilds and is never baked into the image (see
   `.dockerignore`).

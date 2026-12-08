@@ -22,5 +22,5 @@ RUN apt-get update \
     && update-ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-EXPOSE 8000
+EXPOSE 8080
 ENTRYPOINT ["dotnet", "IndexInvestment.Web.dll"]

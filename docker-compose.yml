@@ -3,21 +3,13 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      ASPNETCORE_URLS: http://0.0.0.0:8000
+      ASPNETCORE_URLS: http://0.0.0.0:${APP_PORT:-8080}
       # SQLite in the bind-mounted data/ dir (users, settings, positions,
       # runs, transactions) — the app creates the schema on first start.
       ConnectionStrings__Default: Data Source=/app/data/app.db
     volumes:
       - ./data:/app/data
-    # No ports published — nginx is the only entry point.
-
-  nginx:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    depends_on:
-      - app
-    # Change "8080" to whatever host port you want (e.g. "80:80").
+    # Change APP_PORT (e.g. in a .env file) to publish a different host port.
+    # TLS/termination is handled by an external reverse proxy.
     ports:
-      - "8080:80"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - "${APP_PORT:-8080}:${APP_PORT:-8080}"
