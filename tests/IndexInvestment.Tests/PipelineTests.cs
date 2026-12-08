@@ -202,5 +202,13 @@ public sealed class PipelineTests : IAsyncLifetime
         // sorted by value desc
         Assert.Equal("AAA", view.Rows[0].Ticker);
         Assert.Equal(10, view.Rows[0].Shares);
+
+        // current L1: all value in AAA (target 60%), BBB at 0% (target 40%)
+        // → half-sum = 0.5 * (|100-60| + |0-40|) = 40
+        Assert.Equal(40.0, view.L1Error!.Value, 9);
+
+        // an empty portfolio has no meaningful L1
+        var empty = await _env.Engine.GetPortfolioAsync("u2", "IMOEX", 0.0);
+        Assert.Null(empty.L1Error);
     }
 }

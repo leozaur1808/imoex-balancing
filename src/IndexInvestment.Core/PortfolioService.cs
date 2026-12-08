@@ -58,6 +58,28 @@ public sealed class PortfolioService
             .ToListAsync(ct);
     }
 
+    /// <summary>
+    /// Contribution history, newest first: every run (applied, undone or
+    /// imported) with the number of BUY rows it contains.
+    /// </summary>
+    public async Task<List<RunRow>> GetRunsAsync(string userId, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var rows = await db.Runs
+            .Where(r => r.UserId == userId)
+            .OrderByDescending(r => r.Id)
+            .Select(r => new { r.Id, r.Date, r.Amount, r.TradeDate, r.IndexId, r.Status })
+            .ToListAsync(ct);
+        var buyCounts = await db.Transactions
+            .Where(t => t.UserId == userId && t.Action == TransactionAction.Buy)
+            .GroupBy(t => t.RunId)
+            .Select(g => new { RunId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.RunId, g => g.Count, ct);
+        return rows.Select(r => new RunRow(
+            r.Id, r.Date, r.Amount, r.TradeDate, r.IndexId, r.Status,
+            buyCounts.GetValueOrDefault(r.Id, 0))).ToList();
+    }
+
     public async Task<List<ReportRowDto>> GetReportAsync(string userId, CancellationToken ct = default)
     {
         // Per-ticker report of the most recent non-undone run (an

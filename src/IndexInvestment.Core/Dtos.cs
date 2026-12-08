@@ -74,6 +74,13 @@ public sealed class PortfolioView
     public double CostBasis { get; init; }
     public int NHeld { get; init; }
     public int NIndex { get; init; }
+
+    /// <summary>
+    /// The current half-sum L1 weight error (percentage points): current
+    /// holdings' value shares vs the index weights — the same convention
+    /// as <see cref="RunResult.L1Error"/>. Null for an empty portfolio.
+    /// </summary>
+    public double? L1Error { get; init; }
 }
 
 // Read-model rows returned by PortfolioService.
@@ -85,7 +92,8 @@ public sealed record TransactionRow(
     long Shares, double Price, double Value, double Commission);
 
 public sealed record RunRow(
-    int Id, string Date, double? Amount, string? TradeDate, string? IndexId, string Status);
+    int Id, string Date, double? Amount, string? TradeDate, string? IndexId,
+    string Status, int NBuys);
 
 public sealed record ReportRowDto(
     string Ticker, string? Shortnames, double? Weight, double? PriceRub, int? LotSize,

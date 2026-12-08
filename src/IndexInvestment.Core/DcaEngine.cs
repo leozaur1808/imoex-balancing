@@ -315,6 +315,27 @@ public sealed class DcaEngine
             });
         }
         rows = rows.OrderByDescending(r => r.Value).ToList();
+
+        // Current half-sum L1 weight error — the same convention as a run
+        // result: value shares of the current holdings vs the index
+        // weights. Null for an empty portfolio (no meaningful weights).
+        double? l1Error = null;
+        if (portfolioValue > 0)
+        {
+            var weightSum = snapshot.Rows.Sum(r => r.Weight);
+            if (weightSum > 0)
+            {
+                var l1 = 0.0;
+                foreach (var r in rows)
+                {
+                    var curW = r.Value / portfolioValue * 100;
+                    var targetW = r.Weight / weightSum * 100;
+                    l1 += Math.Abs(curW - targetW);
+                }
+                l1Error = l1 / 2;
+            }
+        }
+
         return new PortfolioView
         {
             TradeDate = snapshot.TradeDate,
@@ -323,6 +344,7 @@ public sealed class DcaEngine
             CostBasis = costBasis,
             NHeld = nHeld,
             NIndex = snapshot.Rows.Count,
+            L1Error = l1Error,
         };
     }
 

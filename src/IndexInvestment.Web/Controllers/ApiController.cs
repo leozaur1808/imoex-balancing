@@ -62,6 +62,10 @@ public class ApiController : ControllerBase
     public async Task<IActionResult> Report() =>
         Ok(new { rows = await _portfolio.GetReportAsync((await CurrentUser()).Id) });
 
+    [HttpGet("/api/runs")]
+    public async Task<IActionResult> Runs() =>
+        Ok(new { rows = await _portfolio.GetRunsAsync((await CurrentUser()).Id) });
+
     [HttpGet("/api/undo-target")]
     public async Task<IActionResult> UndoTarget() =>
         Ok(new { run = await _portfolio.LatestUndoableRunAsync((await CurrentUser()).Id) });

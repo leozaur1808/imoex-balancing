@@ -72,35 +72,53 @@ behind authentication:
 
 ### Using the dashboard
 
-- **⚙ Settings** — your own **commission %**, **MOEX index** (free text,
-  suggestions: IMOEX, MOEXBMI, MOEXC, MOEXRUS, MOEXDYN, MOEXGAP, MOEXAIR),
-  and a **spend-leftover checkbox** (see *How the allocator works*).
-  Any stock-based MOEX index id works. Applies to your runs only.
+The UI is in **Russian** («Индексное инвестирование»); this section describes
+it in English.
+
+- **⚙ Настройки (Settings)** — your own **commission %**, **MOEX index**
+  (free text, suggestions: IMOEX, MOEXBMI, MOEXC, MOEXRUS, MOEXDYN, MOEXGAP,
+  MOEXAIR), and a **spend-leftover checkbox** (see *How the allocator
+  works*). Any stock-based MOEX index id works. Applies to your runs only.
 - **Summary cards** — portfolio value, cost basis, P/L, held/index ticker
-  counts. Prices are the last legal close (if the market is still trading,
+  counts, and the **current L1 error** (half-sum weight deviation of your
+  holdings from the index, recomputed live; a subline shows the last run's
+  value). Prices are the last legal close (if the market is still trading,
   that is the previous session's close).
-- **↻ Refresh** (header) — drops the market-data cache and refetches from
-  MOEX (2 requests, ~1 s).
-- **Run DCA** — enter the contribution amount:
-  1. *Preview (dry run)* computes the buy orders **without writing anything**.
-  2. *Confirm & apply* computes on a fresh fetch and commits the run.
-- **↩ Undo last run** — appears while there is an applied run. Reverses the
-  most recent run (one step back, like popping a commit): restores the
-  pre-run positions and marks the run undone. `UNDO` rows are appended to
-  the audit log. Only the latest applied run can be undone at a time.
-- **Holdings tab** — current positions vs index weights, plus a *Your
-  positions* section: add / edit / delete positions directly.
-- **Transactions tab** — full audit log (BUY and UNDO rows). Each BUY row
-  has a **✎ price** button: runs are priced at last legal closes (t-1), so
-  this is where you correct the *actual* fill price / commission — the
-  position's average price is recomputed exactly.
-- **Import tab** — import your current positions and/or a transaction
-  history (CSV, same formats as the old app's `positions.csv` /
-  `transactions.csv`, accepted verbatim). Positions import replaces the
-  listed tickers; a history import is replayed (BUY adds, UNDO reverses)
-  and stored as a non-undoable *imported* run.
-- **Tabs / CSV downloads** — Holdings, Transactions, Last report
-  (per-ticker composition after the last run), plus the three data files.
+- **↻ Обновить (Refresh)** (header) — drops the market-data cache and
+  refetches from MOEX (2 requests, ~1 s).
+- **Взнос (Run DCA)** — enter the contribution amount (quick chips:
+  5 000 / 10 000 / 25 000 / 50 000 ₽):
+  1. *Предпросмотр (dry run)* computes the buy orders **without writing
+     anything**.
+  2. *Применить (Confirm & apply)* computes on a fresh fetch and commits
+     the run.
+- **↩ Отменить последний взнос (Undo last run)** — appears while there is an
+  applied run. Reverses the most recent run (one step back, like popping a
+  commit): restores the pre-run positions and marks the run undone. `UNDO`
+  rows are appended to the audit log. Only the latest applied run can be
+  undone at a time.
+- **Позиции (Holdings) tab** — current positions vs index weights,
+  including the **current weight and Δ-to-index columns** (coloured:
+  overweight / underweight), plus a *Ваши позиции* section: add / edit /
+  delete positions directly.
+- **Транзакции (Transactions) tab** — full audit log (BUY and UNDO rows,
+  shown as Покупка / Отмена). Each BUY row has a **✎ цена** button: runs are
+  priced at last legal closes (t-1), so this is where you correct the
+  *actual* fill price / commission — the position's average price is
+  recomputed exactly.
+- **История взносов (Runs) tab** — contribution history, newest first:
+  date, amount, trade date, index, #buys and status
+  (применён / отменён / импорт).
+- **Отчёт (Report) tab** — per-ticker composition after the last run
+  (what was held, what was bought, resulting vs target weights).
+- **Footer** — **CSV exports** (positions / transactions / composition,
+  synthesized from the DB on demand) and the **import** blocks: import your
+  current positions and/or a transaction history (CSV, same formats as the
+  old app's `positions.csv` / `transactions.csv`, accepted verbatim).
+  Positions import replaces the listed tickers; a history import is replayed
+  (BUY adds, UNDO reverses) and stored as a non-undoable *imported* run.
+- Notifications are non-blocking toasts; destructive actions (undo,
+  position delete, lock) ask for confirmation.
 
 ## Storage
 

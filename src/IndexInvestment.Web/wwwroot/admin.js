@@ -1,4 +1,4 @@
-/* Index DCA webapp — admin page logic (vanilla JS) */
+/* Индексное инвестирование — логика страницы администратора (ванильный JS) */
 
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +11,7 @@ async function api(path, opts = {}) {
   const r = await fetch(path, opts);
   if (r.status === 401) {
     window.location.href = '/login.html';
-    throw new Error('Not authenticated');
+    throw new Error('Не аутентифицировано');
   }
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
@@ -44,15 +44,15 @@ async function renderUsers() {
   tbody.innerHTML = rows.map((u) =>
     `<tr data-id="${esc(u.id)}">
        <td>${esc(u.email)}</td>
-       <td>${u.is_admin ? '<span class="role-badge">admin</span>' : ''}</td>
+       <td>${u.is_admin ? '<span class="role-badge">админ</span>' : ''}</td>
        <td>${esc(u.index_id)}</td>
        <td>${Number(u.commission_percent).toFixed(3)}</td>
-       <td>${u.locked ? '<span class="locked-badge">locked</span>' : '—'}</td>
+       <td>${u.locked ? '<span class="locked-badge">заблокирован</span>' : '—'}</td>
        <td>
          <div class="admin-actions">
-           <button class="btn-icon" data-act="pw" title="Reset password">✎ pw</button>
+           <button class="btn-icon" data-act="pw" title="Сменить пароль">✎ пароль</button>
            ${u.is_admin ? '' : `<button class="btn-icon ${u.locked ? '' : 'danger'}" data-act="lock"
-              title="${u.locked ? 'Unlock' : 'Lock'}">${u.locked ? '🔓 unlock' : '🔒 lock'}</button>`}
+              title="${u.locked ? 'Разблокировать' : 'Заблокировать'}">${u.locked ? '🔓 разблокировать' : '🔒 заблокировать'}</button>`}
          </div>
        </td>
      </tr>`).join('');
@@ -63,7 +63,7 @@ async function createUser() {
   const email = $('new-email').value.trim();
   const password = $('new-password').value;
   if (!email || password.length < 4) {
-    $('new-err').textContent = 'Provide an email and a password of at least 4 characters.';
+    $('new-err').textContent = 'Укажите эл. почту и пароль не менее 4 символов.';
     $('new-err').hidden = false;
     return;
   }
@@ -71,7 +71,7 @@ async function createUser() {
     await post('/admin/users', { email, password });
     $('new-email').value = '';
     $('new-password').value = '';
-    flashMsg('new-msg', 'Created');
+    flashMsg('new-msg', 'Создано');
     await renderUsers();
   } catch (e) {
     $('new-err').textContent = e.message;
@@ -80,18 +80,18 @@ async function createUser() {
 }
 
 async function resetPassword(tr) {
-  const pw = prompt('New password (at least 4 characters):');
+  const pw = prompt('Новый пароль (не менее 4 символов):');
   if (pw === null) return;
-  if (pw.length < 4) { alert('Too short'); return; }
+  if (pw.length < 4) { alert('Слишком короткий пароль'); return; }
   try {
     await patch(`/admin/users/${tr.dataset.id}/password`, { password: pw });
-    flashMsg('new-msg', 'Password reset');
+    flashMsg('new-msg', 'Пароль сброшен');
   } catch (e) { alert(e.message); }
 }
 
 async function toggleLock(tr) {
   const locked = !tr.querySelector('.locked-badge');
-  if (locked && !confirm('Lock this account? The user will not be able to log in.')) return;
+  if (locked && !confirm('Заблокировать этот аккаунт? Пользователь не сможет войти.')) return;
   try {
     await patch(`/admin/users/${tr.dataset.id}/lock`, { locked });
     await renderUsers();

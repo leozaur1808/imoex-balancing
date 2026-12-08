@@ -291,6 +291,38 @@ public sealed class PortfolioServiceTests : IAsyncLifetime
         Assert.Null(await _env.Portfolio.GetSettingsAsync("u2"));
     }
 
+    [Fact]
+    public async Task RunsListNewestFirstWithBuyCounts()
+    {
+        var run1 = await _env.Portfolio.ApplyRunAsync(
+            "u1", "2026-11-01", "IMOEX", 1000, "2026-11-01",
+            new List<BuyRow> { new("AAA", "Aa", 60, 10, 10.0, 100.0, 0.045) },
+            new List<ReportRow>());
+        var run2 = await _env.Portfolio.ApplyRunAsync(
+            "u1", "2026-11-02", "IMOEX", 2000, "2026-11-02",
+            new List<BuyRow>
+            {
+                new("AAA", "Aa", 60, 10, 10.0, 100.0, 0.045),
+                new("BBB", "Bb", 40, 5, 20.0, 100.0, 0.045),
+            },
+            new List<ReportRow>());
+
+        var runs = await _env.Portfolio.GetRunsAsync("u1");
+        Assert.Equal(new[] { run2, run1 }, runs.Select(r => r.Id).ToArray());
+        Assert.Equal(2, runs[0].NBuys);
+        Assert.Equal(1, runs[1].NBuys);
+        Assert.Equal("applied", runs[0].Status);
+        Assert.Equal(1000, runs[1].Amount);
+
+        // undoing marks the newest run; it stays in the history as 'undone'
+        await _env.Engine.UndoAsync("u1");
+        runs = await _env.Portfolio.GetRunsAsync("u1");
+        Assert.Equal("undone", runs[0].Status);
+
+        // other users see nothing
+        Assert.Empty(await _env.Portfolio.GetRunsAsync("u2"));
+    }
+
     // ============================================================
     // CSV exports
     // ============================================================

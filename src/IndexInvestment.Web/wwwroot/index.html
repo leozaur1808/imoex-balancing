@@ -1,43 +1,58 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Index DCA</title>
+  <title>Индексное инвестирование</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header>
-    <h1>Index DCA</h1>
+    <h1>Индексное инвестирование</h1>
     <div class="header-right">
       <span class="muted" id="trade-date"></span>
-      <button id="refresh-btn" class="btn btn-ghost" title="Refetch market data from MOEX">↻ Refresh</button>
-      <button id="settings-btn" class="btn btn-ghost" title="Your settings">⚙ Settings</button>
-      <a id="admin-link" class="btn btn-ghost" href="/admin.html" hidden>Admin</a>
-      <button id="logout-btn" class="btn btn-ghost">Log out</button>
+      <button id="refresh-btn" class="btn btn-ghost" title="Обновить рыночные данные с MOEX">↻ Обновить</button>
+      <button id="settings-btn" class="btn btn-ghost" title="Ваши настройки">⚙ Настройки</button>
+      <a id="admin-link" class="btn btn-ghost" href="/admin.html" hidden>Админ</a>
+      <button id="logout-btn" class="btn btn-ghost">Выйти</button>
     </div>
   </header>
 
   <main>
     <!-- Summary cards -->
     <section class="cards" id="cards">
-      <div class="card"><div class="card-label">Portfolio value</div><div class="card-value" id="c-value">…</div></div>
-      <div class="card"><div class="card-label">Cost basis</div><div class="card-value" id="c-cost">…</div></div>
-      <div class="card"><div class="card-label">P/L</div><div class="card-value" id="c-pl">…</div></div>
-      <div class="card"><div class="card-label">Held / index</div><div class="card-value" id="c-held">…</div></div>
+      <div class="card"><div class="card-label">Стоимость портфеля</div><div class="card-value" id="c-value">…</div></div>
+      <div class="card"><div class="card-label">Себестоимость</div><div class="card-value" id="c-cost">…</div></div>
+      <div class="card"><div class="card-label">Прибыль / убыток</div><div class="card-value" id="c-pl">…</div></div>
+      <div class="card"><div class="card-label">В портфеле / в индексе</div><div class="card-value" id="c-held">…</div></div>
+      <div class="card" title="Отклонение текущих долей от весов индекса (полусумма модулей, в п.п.)">
+        <div class="card-label">L1-ошибка</div>
+        <div class="card-value" id="c-l1">…</div>
+        <div class="card-sub muted" id="c-l1-sub" hidden></div>
+      </div>
+    </section>
+
+    <!-- Empty state -->
+    <section class="panel hint-panel" id="empty-hint" hidden>
+      <h2>Пока нет позиций индекса</h2>
+      <p class="muted">
+        Импортируйте свои текущие позиции или сделайте первый взнос.
+        Импорт и экспорт файлов — в подвале страницы.
+      </p>
+      <a class="btn" href="#footer-data">Перейти к импорту</a>
     </section>
 
     <!-- Settings (per user) -->
     <section class="panel" id="settings-panel" hidden>
       <details class="settings" id="settings-details">
-        <summary>Your settings — commission &amp; index</summary>
+        <summary>Ваши настройки — комиссия и индекс</summary>
         <div class="settings-grid">
           <label class="field">
-            Commission, % per trade
+            Комиссия, % за сделку
             <input type="number" id="set-commission" min="0" step="0.001">
           </label>
           <label class="field">
-            MOEX index
+            Индекс MOEX
             <input type="text" id="set-index" list="index-list" maxlength="32"
                    placeholder="IMOEX" pattern="[A-Za-z0-9]+">
             <datalist id="index-list">
@@ -51,36 +66,42 @@
             </datalist>
           </label>
           <label class="field field-check"
-                 title="The leftover-cash phase may spend cash the greedy phase could not use; each such lot may worsen the post-trade L1 weight error by at most 0.25 pp. Uncheck to keep the leftover unspent.">
+                 title="Второй шаг аллокатора может потратить остаток, который не удалось вложить жадной фазе; каждая такая лота ухудшает L1-ошибку после сделки не более чем на 0,25 п.п. Снимите галочку, чтобы оставлять остаток нетронутым.">
             <input type="checkbox" id="set-spend-leftover">
-            <span>Spend leftover cash even if it worsens the index fit</span>
+            <span>Докладывать остаток, даже если это ухудшает соответствие индексу</span>
           </label>
-          <button type="button" id="settings-save" class="btn">Save</button>
-          <span class="ok-msg" id="settings-msg" hidden>Saved</span>
+          <button type="button" id="settings-save" class="btn">Сохранить</button>
+          <span class="ok-msg" id="settings-msg" hidden>Сохранено</span>
         </div>
         <p class="muted" style="margin:10px 0 0">
-          Any MOEX stock index id works (all indexes here are stock-based).
-          The index and commission apply to your runs only.
+          Подойдёт любой индекс акций MOEX (все индексы здесь — фондовые).
+          Индекс и комиссия применяются только к вашим вкладам.
         </p>
       </details>
     </section>
 
     <!-- Run panel -->
     <section class="panel">
-      <h2>Run DCA</h2>
+      <h2>Взнос (DCA)</h2>
       <form id="run-form" class="run-form">
         <label>
-          Amount to invest (RUB)
+          Сумма взноса, ₽
           <input type="number" id="amount" min="1" step="any" value="10000" required>
         </label>
-        <button type="submit" id="preview-btn" class="btn">Preview (dry run)</button>
-        <button type="button" id="confirm-btn" class="btn btn-primary" hidden>Confirm &amp; apply</button>
+        <div class="amount-chips">
+          <button type="button" class="chip chip-btn" data-amount="5000">5 000</button>
+          <button type="button" class="chip chip-btn" data-amount="10000">10 000</button>
+          <button type="button" class="chip chip-btn" data-amount="25000">25 000</button>
+          <button type="button" class="chip chip-btn" data-amount="50000">50 000</button>
+        </div>
+        <button type="submit" id="preview-btn" class="btn">Предпросмотр</button>
+        <button type="button" id="confirm-btn" class="btn btn-primary" hidden>Применить</button>
       </form>
       <p class="undo-line" id="undo-wrap" hidden>
-        <button type="button" id="undo-btn" class="btn btn-danger">↩ Undo last run</button>
+        <button type="button" id="undo-btn" class="btn btn-danger">↩ Отменить последний взнос</button>
         <span class="muted" id="undo-info"></span>
       </p>
-      <div id="run-spinner" class="spinner-wrap" hidden><div class="spinner"></div><span class="muted" id="spinner-label">Loading…</span></div>
+      <div id="run-spinner" class="spinner-wrap" hidden><div class="spinner"></div><span class="muted" id="spinner-label">Загрузка…</span></div>
       <p class="error" id="run-error" hidden></p>
 
       <div id="run-result" hidden>
@@ -91,7 +112,7 @@
         <div class="table-wrap">
           <table id="buy-table">
             <thead>
-              <tr><th>Ticker</th><th>Name</th><th>Idx&nbsp;w%</th><th>Shares</th><th>Price</th><th>Value, RUB</th><th>Comm, RUB</th></tr>
+              <tr><th>Тикер</th><th>Название</th><th>Вес инд., %</th><th>Кол-во</th><th>Цена</th><th>Сумма, ₽</th><th>Комиссия, ₽</th></tr>
             </thead>
             <tbody></tbody>
           </table>
@@ -102,15 +123,10 @@
     <!-- Data tabs -->
     <section class="panel">
       <div class="tabs">
-        <button class="tab active" data-tab="holdings">Holdings</button>
-        <button class="tab" data-tab="transactions">Transactions</button>
-        <button class="tab" data-tab="report">Last report</button>
-        <button class="tab" data-tab="import">Import</button>
-        <span class="tabs-right">
-          <a class="dl" href="/download/positions">positions.csv</a>
-          <a class="dl" href="/download/transactions">transactions.csv</a>
-          <a class="dl" href="/download/composition">composition.csv</a>
-        </span>
+        <button class="tab active" data-tab="holdings">Позиции</button>
+        <button class="tab" data-tab="transactions">Транзакции</button>
+        <button class="tab" data-tab="runs">История взносов</button>
+        <button class="tab" data-tab="report">Отчёт</button>
       </div>
       <div id="tab-holder">
         <div class="table-wrap">
@@ -119,74 +135,89 @@
             <tbody></tbody>
           </table>
         </div>
-        <p class="muted" id="tab-empty" hidden>No data yet.</p>
+        <p class="muted" id="tab-empty" hidden>Данных пока нет.</p>
 
         <!-- Positions management (holdings tab only) -->
         <div class="mgmt" id="mgmt-positions" hidden>
-          <h3>Your positions</h3>
+          <h3>Ваши позиции</h3>
           <p class="muted">
-            Buy rows in a run are priced at the last <i>legal</i> close (t-1). If you bought at a
-            different price, edit the row in the Transactions tab — the average price is recomputed.
-            You can also add or fix positions directly here.
+            Покупки во взносах считаются по последней <i>легальной</i> цене закрытия (t-1).
+            Если вы купили по другой цене — отредактируйте строку во вкладке «Транзакции»:
+            средняя цена пересчитается. Здесь можно добавить или исправить позиции напрямую.
           </p>
           <div class="add-row">
-            <input type="text" id="pos-ticker" placeholder="Ticker" maxlength="32">
-            <input type="number" id="pos-shares" class="narrow" placeholder="Shares" min="1" step="1">
-            <input type="number" id="pos-avg" class="narrow" placeholder="Avg price" min="0" step="any">
-            <button type="button" id="pos-add" class="btn">Add / replace</button>
-            <span class="ok-msg" id="pos-msg" hidden>Done</span>
+            <input type="text" id="pos-ticker" placeholder="Тикер" maxlength="32">
+            <input type="number" id="pos-shares" class="narrow" placeholder="Кол-во" min="1" step="1">
+            <input type="number" id="pos-avg" class="narrow" placeholder="Средняя цена" min="0" step="any">
+            <button type="button" id="pos-add" class="btn">Добавить / заменить</button>
+            <span class="ok-msg" id="pos-msg" hidden>Готово</span>
           </div>
           <div class="table-wrap">
             <table id="pos-table">
-              <thead><tr><th>Ticker</th><th>Shares</th><th>Avg price</th><th></th></tr></thead>
+              <thead><tr><th>Тикер</th><th>Кол-во</th><th>Средняя цена</th><th></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
-          <p class="muted" id="pos-empty" hidden>No positions yet.</p>
-        </div>
-
-        <!-- Import (import tab only) -->
-        <div id="import-holder" hidden>
-          <div class="import-block">
-            <h3>Import current positions</h3>
-            <p class="muted hint">
-              Replaces the position of every listed ticker (safe to re-import a full portfolio).
-              Format — the same as the old <code>positions.csv</code>:
-            </p>
-            <pre class="code">ticker,shares,avg_price
-AFKS,200,7.4037
-AFLT,100,32.9121</pre>
-            <textarea class="csv" id="imp-pos-csv" spellcheck="false"
-              placeholder="paste CSV rows here"></textarea>
-            <div class="import-actions">
-              <button type="button" id="imp-pos-btn" class="btn">Import positions</button>
-              <span class="ok-msg" id="imp-pos-msg" hidden></span>
-              <span class="error" id="imp-pos-err" hidden></span>
-            </div>
-          </div>
-          <div class="import-block">
-            <h3>Import transaction history</h3>
-            <p class="muted hint">
-              Rows are replayed in order (BUY adds, UNDO reverses) and stored as a non-undoable
-              import. <code>value</code> and <code>commission</code> are optional (value defaults to
-              shares·price, commission to 0). Same as the old <code>transactions.csv</code>:
-            </p>
-            <pre class="code">date,ticker,action,shares,price,value,commission
-2026-09-24,AFKS,BUY,200,7.4,1480.0,0.74
-2026-09-24,AFLT,BUY,80,32.76,2620.8,1.3104</pre>
-            <textarea class="csv" id="imp-tx-csv" spellcheck="false"
-              placeholder="paste CSV rows here"></textarea>
-            <div class="import-actions">
-              <button type="button" id="imp-tx-btn" class="btn">Import transactions</button>
-              <span class="ok-msg" id="imp-tx-msg" hidden></span>
-              <span class="error" id="imp-tx-err" hidden></span>
-            </div>
-          </div>
+          <p class="muted" id="pos-empty" hidden>Позиций пока нет.</p>
         </div>
       </div>
     </section>
   </main>
 
+  <footer class="site-footer" id="footer-data">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h3>Экспорт CSV</h3>
+        <a class="dl" href="/download/positions">Позиции — positions.csv</a>
+        <a class="dl" href="/download/transactions">Транзакции — transactions.csv</a>
+        <a class="dl" href="/download/composition">Состав — composition.csv</a>
+      </div>
+      <div class="footer-col">
+        <h3>Импорт</h3>
+        <details class="import-block">
+          <summary>Импорт позиций</summary>
+          <p class="muted hint">
+            Заменяет позицию каждого перечисленного тикера (повторно импортировать
+            весь портфель безопасно). Формат — как в <code>positions.csv</code>:
+          </p>
+          <pre class="code">ticker,shares,avg_price
+AFKS,200,7.4037
+AFLT,100,32.9121</pre>
+          <textarea class="csv" id="imp-pos-csv" spellcheck="false"
+                    placeholder="вставьте строки CSV сюда"></textarea>
+          <div class="import-actions">
+            <button type="button" id="imp-pos-btn" class="btn">Импортировать позиции</button>
+            <span class="ok-msg" id="imp-pos-msg" hidden></span>
+            <span class="error" id="imp-pos-err" hidden></span>
+          </div>
+        </details>
+        <details class="import-block">
+          <summary>Импорт истории сделок</summary>
+          <p class="muted hint">
+            Строки проигрываются по порядку (BUY добавляет, UNDO отменяет) и сохраняются
+            как необменяемый импорт. <code>value</code> и <code>commission</code> необязательны
+            (value по умолчанию — кол-во × цена, комиссия — 0). Формат — как в
+            <code>transactions.csv</code>:
+          </p>
+          <pre class="code">date,ticker,action,shares,price,value,commission
+2026-09-24,AFKS,BUY,200,7.4,1480.0,0.74
+2026-09-24,AFLT,BUY,80,32.76,2620.8,1.3104</pre>
+          <textarea class="csv" id="imp-tx-csv" spellcheck="false"
+                    placeholder="вставьте строки CSV сюда"></textarea>
+          <div class="import-actions">
+            <button type="button" id="imp-tx-btn" class="btn">Импортировать сделки</button>
+            <span class="ok-msg" id="imp-tx-msg" hidden></span>
+            <span class="error" id="imp-tx-err" hidden></span>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="footer-bottom muted">
+      Индексное инвестирование · данные MOEX ISS · DCA без продаж
+    </div>
+  </footer>
+
+  <div id="toasts" class="toasts"></div>
   <script src="/app.js"></script>
 </body>
 </html>
